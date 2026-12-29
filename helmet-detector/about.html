@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About — Safety Helmet Detection</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 24px 16px 48px;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .nav {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .nav a {
+      color: #cbd5e1;
+      text-decoration: none;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .nav a:hover {
+      border-color: #64748b;
+      color: #f8fafc;
+    }
+    .nav a.active {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #fff;
+    }
+    h1 {
+      text-align: center;
+      margin: 0 0 8px;
+      font-size: 28px;
+    }
+    .subtitle {
+      text-align: center;
+      color: #94a3b8;
+      margin: 0 0 28px;
+      font-size: 15px;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 18px;
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 19px;
+      color: #f8fafc;
+    }
+    .card p {
+      margin: 0 0 12px;
+      color: #cbd5e1;
+    }
+    .card p:last-child { margin-bottom: 0; }
+    .group-badge {
+      display: inline-block;
+      background: #1e3a8a;
+      color: #bfdbfe;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .member-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .member-list li {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+    }
+    .member-id {
+      color: #94a3b8;
+      font-family: ui-monospace, monospace;
+      font-size: 13px;
+    }
+    .classes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .pill.safe { background: #14532d; color: #86efac; }
+    .pill.danger { background: #7f1d1d; color: #fca5a5; }
+    .pill.other { background: #78350f; color: #fde68a; }
+    .tech-grid {
+      margin: 0;
+      padding-left: 18px;
+      color: #cbd5e1;
+    }
+    .tech-grid li { margin-bottom: 6px; }
+    .cta {
+      text-align: center;
+      margin-top: 24px;
+    }
+    .cta a {
+      display: inline-block;
+      background: #2563eb;
+      color: #fff;
+      text-decoration: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 15px;
+    }
+    .cta a:hover { background: #1d4ed8; }
+    footer {
+      text-align: center;
+      margin-top: 28px;
+      color: #64748b;
+      font-size: 13px;
+    }
+    footer a { color: #93c5fd; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="nav">
+      <a href="./index.html">Detector</a>
+      <a href="./about.html" class="active">About</a>
+    </nav>
+
+    <h1>Safety Helmet Detection</h1>
+    <p class="subtitle">Real-time browser-based PPE detection using YOLO26n and ONNX Runtime Web</p>
+
+    <section class="card">
+      <span class="group-badge">Dire Dawa University — Computer Science Group</span>
+      <h2>Project Team</h2>
+      <p>Developed by fourth-year Computer Science students at Dire Dawa University:</p>
+      <ul class="member-list">
+        <li><span>Nahom Ketema</span><span class="member-id">RMD 1872</span></li>
+        <li><span>Beza Gezahegn</span><span class="member-id">RMD 2812</span></li>
+        <li><span>Ephrem Dejene</span><span class="member-id">DDU 1600228</span></li>
+        <li><span>Elroe Mekonnen</span><span class="member-id">RMD 827</span></li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>Project Description</h2>
+      <p>
+        This web application detects whether people in uploaded photos or live webcam streams are wearing a safety helmet. It provides an immediate verdict banner (<strong>Helmet Detected</strong>, <strong>No Helmet Detected</strong>, or <strong>Partial</strong>), draws labeled bounding boxes with confidence scores, and lets users adjust the confidence threshold in real time.
+      </p>
+      <p>
+        Because inference runs directly inside the browser via WebGPU or WebAssembly, uploaded photos and camera frames stay on the user's device without needing a separate backend GPU server.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>Detected Classes</h2>
+      <p>The model classifies three object categories in each frame:</p>
+      <div class="classes">
+        <span class="pill safe">1: helmet — Wearing safety helmet</span>
+        <span class="pill danger">0: head — Exposed head (no helmet)</span>
+        <span class="pill other">2: person — Person bounding box</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Model &amp; Technology Stack</h2>
+      <ul class="tech-grid">
+        <li><strong>Architecture:</strong> Ultralytics YOLO26n fine-tuned on the <code>helmet-kaggle-5k</code> dataset (Roboflow Universe)</li>
+        <li><strong>Training:</strong> Google Colab (NVIDIA Tesla T4 GPU)</li>
+        <li><strong>Export Format:</strong> NMS-free ONNX (<code>best.onnx</code>, 9.4 MB, 640&times;640 input)</li>
+        <li><strong>Inference Engine:</strong> ONNX Runtime Web (<code>1.31.1</code>) using WebGPU with WebAssembly fallback</li>
+        <li><strong>Frontend &amp; Hosting:</strong> Plain HTML, CSS, JavaScript, Canvas API, deployed on Vercel</li>
+      </ul>
+    </section>
+
+    <div class="cta">
+      <a href="./index.html">Open Helmet Detector</a>
+    </div>
+
+    <footer>
+      Source code on <a href="https://github.com/nahi-t/helmet-detector" target="_blank" rel="noopener">GitHub (@nahi-t)</a>
+    </footer>
+  </div>
+</body>
+</html>
