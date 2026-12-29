@@ -339,6 +339,20 @@
             <span class="member-id">RMD 827</span>
           </span>
         </li>
+         <li>
+          <span class="avatar">EM</span>
+          <span class="member-info">
+            <span class="member-name">Elham Yimam </span>
+            <span class="member-id">RMD817</span>
+          </span>
+        </li>
+         <li>
+          <span class="avatar">EM</span>
+          <span class="member-info">
+            <span class="member-name">Eskedar nigussie </span>
+            <span class="member-id">RMD882</span>
+          </span>
+        </li>
       </ul>
     </section>
 
@@ -352,22 +366,26 @@
       </p>
     </section>
 
-    <section class="card">
-  <h2>Model Classes</h2>
-  <p>The detector highlights helmets in green and exposed heads or uncovered people in red:</p>
-  <div class="classes">
-    <span class="pill safe">1: helmet — Wearing safety helmet (green box)</span>
-    <span class="pill danger">0: head — Exposed head / No helmet (red box)</span>
-    <span class="pill other">2: person — Fallback red box if no helmet or head box matches</span>
-  </div>
-</section>
+
+
+   <section class="card">
+      <h2>Model Classes</h2>
+      <p>The 4-class model separates safety helmets from regular hats and bare heads:</p>
+      <div class="classes">
+        <span class="pill safe">1: helmet — Wearing safety helmet (green box)</span>
+        <span class="pill danger">3: hat — Regular hat / cap, No Helmet (red box)</span>
+        <span class="pill danger">0: head — Exposed head / No Helmet (red box)</span>
+        <span class="pill other">2: person — Fallback red box if no helmet, head, or hat box matches</span>
+      </div>
+    </section>
 
     <section class="card">
       <h2>Model &amp; Technology Stack</h2>
       <ul class="tech-grid">
-        <li><strong>Architecture:</strong> Ultralytics YOLO26n fine-tuned on the <code>helmet-kaggle-5k</code> dataset (Roboflow Universe)</li>
-        <li><strong>Training:</strong> Google Colab (NVIDIA Tesla T4 GPU)</li>
-        <li><strong>Export Format:</strong> NMS-free ONNX (<code>best.onnx</code>, 9.4 MB, 640&times;640 input)</li>
+        <li><strong>Architecture:</strong> Ultralytics YOLO26n fine-tuned to 4 classes (<code>head</code>, <code>helmet</code>, <code>person</code>, <code>hat</code>)</li>
+        <li><strong>Datasets:</strong> <code>helmet-kaggle-5k</code> (Roboflow Universe) plus regular cap/hat images from Kaggle (<code>shivanandverma/cap-dataset</code>) auto-labeled with YOLO-World</li>
+        <li><strong>Training:</strong> Google Colab (NVIDIA Tesla T4 GPU, 25 epochs)</li>
+        <li><strong>Export Format:</strong> NMS-free ONNX (<code>best.onnx</code>, 640&times;640 input) &amp; OpenVINO IR for local CPU inference</li>
         <li><strong>Inference Engine:</strong> ONNX Runtime Web (<code>1.31.1</code>) using WebGPU with WebAssembly fallback</li>
         <li><strong>Frontend &amp; Hosting:</strong> Plain HTML, CSS, JavaScript, Canvas API, deployed on Vercel</li>
       </ul>

@@ -333,6 +333,7 @@
       gap: 16px;
       align-items: center;
       justify-content: center;
+      flex-wrap: wrap;
       font-size: 12.5px;
       font-weight: 600;
       color: var(--slate-600);
@@ -597,10 +598,10 @@
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
           <path d="m9 12 2 2 4-4"/>
         </svg>
-        YOLO26n · Client-Side AI
+        YOLO26n · 4-Class Client-Side AI
       </div>
       <h1>Safety Helmet Detection</h1>
-      <p>Upload a photo or stream your live webcam directly in the browser — green box for helmet, red box for no helmet.</p>
+      <p>Upload a photo or stream your live webcam directly in the browser — green box for helmet, red box for regular hat or no helmet.</p>
     </header>
 
     <main class="workspace">
@@ -625,10 +626,10 @@
 
         <div class="slider-group">
           <label for="confSlider">
-            <span>Confidence <strong id="confVal">0.70</strong></span>
-            <input id="confSlider" type="range" min="0.15" max="0.95" step="0.05" value="0.70" aria-describedby="confHint" />
+            <span>Confidence <strong id="confVal">0.60</strong></span>
+            <input id="confSlider" type="range" min="0.15" max="0.95" step="0.05" value="0.60" aria-describedby="confHint" />
           </label>
-          <span id="confHint">Balanced — requires 70%+ certainty</span>
+          <span id="confHint">Balanced — requires 60%+ certainty</span>
         </div>
       </div>
 
@@ -636,8 +637,8 @@
         <div id="verdict">Loading model...</div>
         <div id="status">Initializing ONNX Runtime Web...</div>
         <div class="legend" aria-label="Bounding box color legend">
-          <span class="legend-item"><span class="swatch green"></span>Green box = Helmet</span>
-          <span class="legend-item"><span class="swatch red"></span>Red box = No Helmet</span>
+          <span class="legend-item"><span class="swatch green"></span>Green box = Safety Helmet</span>
+          <span class="legend-item"><span class="swatch red"></span>Red box = Regular Hat / No Helmet</span>
         </div>
       </div>
 
@@ -681,10 +682,10 @@
         <p>
           The <strong>Confidence</strong> slider sets the minimum certainty score
           (<code>0%</code>–<code>100%</code>) a detection must reach before it is drawn as a
-          <strong>green box (Helmet)</strong> or <strong>red box (No Helmet)</strong>. For example, at
-          <code>0.90</code>, a detection scoring <code>91%</code> is shown, while a detection scoring
-          <code>85%</code> is ignored. If a detected person has neither a confirmed helmet nor head box,
-          a red <strong>No Helmet</strong> box is drawn around the person.
+          <strong>green box (Helmet)</strong> or a <strong>red box (Hat / No Helmet)</strong>. For
+          example, at <code>0.60</code>, a detection scoring <code>72%</code> is shown, while a
+          detection scoring <code>45%</code> is hidden. If no detections reach the slider value, the
+          status displays <strong>No Detection</strong>.
         </p>
         <div class="table-wrap">
           <table class="guide-table">
@@ -699,23 +700,23 @@
               <tr id="range-low">
                 <td><code>0.15 – 0.45</code></td>
                 <td>Low</td>
-                <td>Catches blurry, distant, or angled helmets and exposed heads, though regular hats or caps may trigger false green boxes.</td>
+                <td>Catches blurry, distant, or angled helmets, hats, and bare heads, though it may show more uncertain guesses.</td>
               </tr>
               <tr id="range-balanced">
                 <td><code>0.50 – 0.75</code></td>
                 <td>Balanced</td>
-                <td>Usually filters out weaker false guesses while still detecting clear helmets and exposed heads (<code>0.65–0.75</code> is a good starting range).</td>
+                <td>Usually filters out weaker guesses while keeping clear helmets, regular hats, and exposed heads (<code>0.55–0.70</code> is a good starting range for the 4-class model).</td>
               </tr>
               <tr id="range-strict">
                 <td><code>0.80 – 0.95</code></td>
                 <td>Strict</td>
-                <td>Very strict (for example, <code>0.90</code>): cuts out most uncertain guesses, though it may miss real helmets in dim light, far away, sideways, or partially blocked.</td>
+                <td>Very strict (for example, <code>0.90</code>): hides most uncertain boxes, though it often misses real helmets in dim light, far away, sideways, or partially blocked.</td>
               </tr>
             </tbody>
           </table>
         </div>
         <p class="guide-note">
-          <strong>Tip:</strong> Lower the slider to around <code>0.30</code> and compare the percentage printed on real safety helmets versus regular hats. Pick a setting just above the regular-hat score. Keep in mind that confidence shows how sure the model feels—not guaranteed real-world accuracy.
+          <strong>Tip:</strong> Start around <code>0.60</code>. If a real helmet or hat disappears, slide down to around <code>0.30</code> to inspect the printed scores, then pick the cleanest cutoff. Keep in mind that confidence shows how sure the model feels—not guaranteed real-world accuracy.
         </p>
       </div>
     </details>
@@ -726,10 +727,11 @@
   </div>
 
   <script>
-    // From metadata.yaml: 0: head, 1: helmet, 2: person
+    // 4-class mapping: 0: head, 1: helmet, 2: person, 3: hat
     const HEAD_CLASS_ID = 0;
     const HELMET_CLASS_ID = 1;
     const PERSON_CLASS_ID = 2;
+    const HAT_CLASS_ID = 3;
     const MODEL_PATH = "./models/best.onnx";
     const MODEL_SIZE = 640; // Must match imgsz used during Colab export
 
@@ -798,13 +800,19 @@
       }
     }
 
+    function formatCounts({ helmets, hats, heads, uncovered }) {
+      const parts = [`Helmet: ${helmets}`, `Hat: ${hats}`, `Bare Head: ${heads}`];
+      if (uncovered > 0) parts.push(`Uncovered: ${uncovered}`);
+      return parts.join(" | ");
+    }
+
     updateConfUI(parseFloat(confSlider.value));
 
     confSlider.addEventListener("input", () => {
       updateConfUI(parseFloat(confSlider.value));
       if (mode === "photo" && lastPhotoResult) {
-        const { helmets, noHelmets } = renderDetections(lastPhotoResult);
-        statusEl.textContent = `${backendUsed} | ${lastPhotoMs} ms | Helmet: ${helmets} | No Helmet: ${noHelmets}`;
+        const counts = renderDetections(lastPhotoResult);
+        statusEl.textContent = `${backendUsed} | ${lastPhotoMs} ms | ${formatCounts(counts)}`;
       }
     });
 
@@ -966,6 +974,7 @@
 
       const helmetBoxes = [];
       const headBoxes = [];
+      const hatBoxes = [];
       const personBoxes = [];
 
       for (let i = 0; i < rawData.length; i += 6) {
@@ -984,15 +993,17 @@
           helmetBoxes.push(box);
         } else if (clsId === HEAD_CLASS_ID) {
           headBoxes.push(box);
+        } else if (clsId === HAT_CLASS_ID) {
+          hatBoxes.push(box);
         } else if (clsId === PERSON_CLASS_ID) {
           personBoxes.push(box);
         }
       }
 
-      // Draw RED boxes for exposed heads (no helmet)
-      let noHelmets = 0;
+      // 1. RED boxes for bare heads (no helmet)
+      let heads = 0;
       for (const box of headBoxes) {
-        noHelmets++;
+        heads++;
         drawBox(
           box,
           `No Helmet ${(box.score * 100).toFixed(0)}%`,
@@ -1004,17 +1015,33 @@
         );
       }
 
-      // Draw RED fallback boxes on persons who have neither a helmet nor a head box
-      const headOrHelmetBoxes = [...helmetBoxes, ...headBoxes];
+      // 2. RED boxes for regular hats/caps (class 3)
+      let hats = 0;
+      for (const box of hatBoxes) {
+        hats++;
+        drawBox(
+          box,
+          `Hat (No Helmet) ${(box.score * 100).toFixed(0)}%`,
+          "#dc2626",
+          "#b91c1c",
+          lineWidth,
+          fontSize,
+          sw
+        );
+      }
+
+      // 3. RED fallback boxes on persons who have no helmet, head, or hat box
+      let uncovered = 0;
+      const coveredCandidates = [...helmetBoxes, ...headBoxes, ...hatBoxes];
       for (const person of personBoxes) {
-        const covered = headOrHelmetBoxes.some((b) => overlapsPerson(b, person));
+        const covered = coveredCandidates.some((b) => overlapsPerson(b, person));
         if (!covered) {
-          noHelmets++;
+          uncovered++;
           drawBox(person, "No Helmet", "#dc2626", "#b91c1c", lineWidth, fontSize, sw);
         }
       }
 
-      // Draw GREEN boxes for helmets on top so labels stay clear
+      // 4. GREEN boxes for safety helmets (drawn last so labels stay clear)
       let helmets = 0;
       for (const box of helmetBoxes) {
         helmets++;
@@ -1029,17 +1056,23 @@
         );
       }
 
+      const noHelmets = heads + hats + uncovered;
+
       if (helmets > 0 && noHelmets === 0) {
         setVerdict(`Helmet Detected (${helmets})`, "safe");
       } else if (noHelmets > 0 && helmets === 0) {
-        setVerdict(`No Helmet Detected (${noHelmets})`, "danger");
+        if (hats > 0 && heads === 0 && uncovered === 0) {
+          setVerdict(`No Helmet — Hat Detected (${hats})`, "danger");
+        } else {
+          setVerdict(`No Helmet Detected (${noHelmets})`, "danger");
+        }
       } else if (helmets > 0 && noHelmets > 0) {
         setVerdict(`Mixed: ${helmets} Helmet, ${noHelmets} No Helmet`, "mixed");
       } else {
-        setVerdict("No Helmet Detected", "danger");
+        setVerdict(`No Detection (above conf ${confThreshold.toFixed(2)})`, "");
       }
 
-      return { helmets, noHelmets };
+      return { helmets, hats, heads, uncovered };
     }
 
     async function waitUntilIdle() {
@@ -1094,8 +1127,8 @@
 
           lastPhotoResult = result;
           lastPhotoMs = Math.round(performance.now() - t0);
-          const { helmets, noHelmets } = renderDetections(result);
-          statusEl.textContent = `${backendUsed} | ${lastPhotoMs} ms | Helmet: ${helmets} | No Helmet: ${noHelmets}`;
+          const counts = renderDetections(result);
+          statusEl.textContent = `${backendUsed} | ${lastPhotoMs} ms | ${formatCounts(counts)}`;
         } catch (err) {
           showError(err);
         }
@@ -1175,9 +1208,9 @@
 
       if (mode !== "camera" || myToken !== activeSessionToken) return;
 
-      const { helmets, noHelmets } = renderDetections(result);
+      const counts = renderDetections(result);
       const fps = (1000 / Math.max(performance.now() - t0, 1)).toFixed(1);
-      statusEl.textContent = `${backendUsed} | ${fps} FPS | Helmet: ${helmets} | No Helmet: ${noHelmets}`;
+      statusEl.textContent = `${backendUsed} | ${fps} FPS | ${formatCounts(counts)}`;
 
       requestAnimationFrame(() => detectLoop(myToken).catch(showError));
     }
