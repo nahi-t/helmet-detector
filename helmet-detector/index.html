@@ -6,93 +6,426 @@
   <title>Safety Helmet Detection — Image Upload & Live Camera</title>
   <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.all.min.js"></script>
   <style>
+    :root {
+      --green-900: #064e3b;
+      --green-800: #065f46;
+      --green-700: #047857;
+      --green-600: #059669;
+      --green-500: #10b981;
+      --green-400: #34d399;
+      --green-200: #a7f3d0;
+      --green-100: #d1fae5;
+      --green-50: #ecfdf5;
+      --white: #ffffff;
+      --slate-900: #0f172a;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --border: #e2e8f0;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --danger-text: #b91c1c;
+      --danger-solid: #dc2626;
+      --mixed-bg: #fffbeb;
+      --mixed-border: #fcd34d;
+      --mixed-text: #92400e;
+      --shadow-sm: 0 1px 2px rgba(6, 78, 59, 0.06);
+      --shadow-md: 0 12px 30px -12px rgba(5, 150, 105, 0.16), 0 4px 12px -4px rgba(15, 23, 42, 0.05);
+      --shadow-btn: 0 6px 16px -4px rgba(5, 150, 105, 0.42);
+    }
+
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
+
     body {
-      font-family: system-ui, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
-      text-align: center;
+      font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(16, 185, 129, 0.14), transparent 42%),
+        radial-gradient(circle at 88% 4%, rgba(52, 211, 153, 0.12), transparent 38%),
+        linear-gradient(180deg, #f0fdf4 0%, #ffffff 38%, #f8fafc 100%);
+      color: var(--slate-900);
       margin: 0;
-      padding: 24px 16px;
+      min-height: 100vh;
+      padding: 24px 16px 52px;
+      line-height: 1.5;
     }
-    h2 { margin: 0 0 14px; }
+
+    .container {
+      max-width: 880px;
+      margin: 0 auto;
+    }
+
+    /* Navigation Pill Bar */
+    .nav-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+    .nav {
+      display: inline-flex;
+      gap: 6px;
+      padding: 6px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--green-100);
+      border-radius: 999px;
+      box-shadow: var(--shadow-sm);
+    }
+    .nav a {
+      color: var(--slate-600);
+      text-decoration: none;
+      padding: 8px 20px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.18s ease;
+    }
+    .nav a:hover {
+      color: var(--green-700);
+      background: var(--green-50);
+    }
+    .nav a.active {
+      background: linear-gradient(135deg, var(--green-500), var(--green-600));
+      color: var(--white);
+      box-shadow: var(--shadow-btn);
+    }
+
+    /* Header */
+    .hero {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--green-50);
+      color: var(--green-800);
+      border: 1px solid var(--green-200);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      margin-bottom: 12px;
+    }
+    .hero h1 {
+      margin: 0 0 6px;
+      font-size: clamp(26px, 4vw, 34px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--green-900);
+    }
+    .hero p {
+      margin: 0;
+      color: var(--slate-600);
+      font-size: 15px;
+    }
+
+    /* Main Workspace Card */
+    .workspace {
+      background: var(--white);
+      border: 1px solid var(--green-100);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: var(--shadow-md);
+    }
+
+    /* Controls Toolbar */
     .controls {
       display: flex;
       gap: 12px;
       justify-content: center;
       align-items: center;
       flex-wrap: wrap;
-      margin-bottom: 14px;
+      padding: 14px 16px;
+      background: var(--green-50);
+      border: 1px solid var(--green-100);
+      border-radius: 14px;
+      margin-bottom: 18px;
     }
+
     button, .upload-btn {
-      background: #2563eb;
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 10px 16px;
-      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: 10px;
+      padding: 11px 18px;
+      font-size: 14.5px;
       font-weight: 600;
       cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
     }
-    button:hover:not(:disabled), .upload-btn:hover:not(.disabled) {
-      background: #1d4ed8;
+    .upload-btn {
+      background: linear-gradient(135deg, var(--green-500), var(--green-600));
+      color: var(--white);
+      border: 1px solid transparent;
+      box-shadow: var(--shadow-btn);
     }
-    button.secondary { background: #334155; }
-    button.secondary:hover:not(:disabled) { background: #475569; }
+    .upload-btn:hover:not(.disabled) {
+      background: linear-gradient(135deg, var(--green-600), var(--green-700));
+      transform: translateY(-1px);
+    }
+    button.secondary {
+      background: var(--white);
+      color: var(--green-800);
+      border: 1.5px solid var(--green-200);
+      box-shadow: var(--shadow-sm);
+    }
+    button.secondary:hover:not(:disabled) {
+      background: var(--green-50);
+      border-color: var(--green-500);
+      transform: translateY(-1px);
+    }
+    button.secondary.is-live {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border-color: var(--danger-border);
+    }
+    button.secondary.is-live:hover:not(:disabled) {
+      background: #fee2e2;
+      border-color: #f87171;
+    }
     button:disabled, .upload-btn.disabled {
       opacity: 0.5;
       cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+    .icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
     }
     #imageInput { display: none; }
-    #verdict {
-      display: inline-block;
-      margin: 8px auto 6px;
-      padding: 10px 20px;
-      border-radius: 999px;
-      font-weight: 700;
-      font-size: 17px;
-      background: #1e293b;
-      color: #e2e8f0;
-    }
-    #verdict.safe { background: #14532d; color: #86efac; }
-    #verdict.danger { background: #7f1d1d; color: #fca5a5; }
-    #verdict.mixed { background: #78350f; color: #fde68a; }
-    #status {
-      font-size: 14px;
-      color: #94a3b8;
-      margin-bottom: 16px;
-    }
-    .drop-zone {
+
+    /* Custom Green Slider */
+    .slider-group {
       display: inline-flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      min-width: min(560px, 100%);
-      min-height: 280px;
-      border: 2px dashed #334155;
+      gap: 4px;
+      padding: 6px 14px;
+      background: var(--white);
+      border: 1px solid var(--green-100);
       border-radius: 12px;
-      padding: 12px;
-      background: #1e293b;
-      transition: border-color 0.15s;
+      min-width: 240px;
     }
-    .drop-zone.dragover { border-color: #38bdf8; }
+    .slider-group label {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--slate-700);
+      width: 100%;
+      justify-content: space-between;
+    }
+    #confVal {
+      display: inline-block;
+      background: var(--green-50);
+      color: var(--green-800);
+      border: 1px solid var(--green-200);
+      padding: 1px 7px;
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+    }
+    #confSlider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 112px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--green-100);
+      outline: none;
+      accent-color: var(--green-600);
+      cursor: pointer;
+    }
+    #confSlider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--green-600);
+      border: 2.5px solid var(--white);
+      box-shadow: 0 2px 6px rgba(5, 150, 105, 0.4);
+      cursor: pointer;
+    }
+    #confSlider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--green-600);
+      border: 2.5px solid var(--white);
+      box-shadow: 0 2px 6px rgba(5, 150, 105, 0.4);
+      cursor: pointer;
+    }
+    #confHint {
+      font-size: 11.5px;
+      color: var(--green-700);
+      font-weight: 600;
+    }
+
+    /* Verdict, Status & Box Legend */
+    .result-header {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    #verdict {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 22px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 15.5px;
+      background: #f1f5f9;
+      color: var(--slate-700);
+      border: 1px solid var(--border);
+      margin-bottom: 6px;
+    }
+    #verdict::before {
+      content: "";
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--slate-500);
+    }
+    #verdict.safe {
+      background: var(--green-50);
+      color: var(--green-800);
+      border-color: var(--green-400);
+    }
+    #verdict.safe::before {
+      background: var(--green-500);
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+    }
+    #verdict.danger {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border-color: var(--danger-border);
+    }
+    #verdict.danger::before {
+      background: var(--danger-solid);
+      box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.16);
+    }
+    #verdict.mixed {
+      background: var(--mixed-bg);
+      color: var(--mixed-text);
+      border-color: var(--mixed-border);
+    }
+    #verdict.mixed::before {
+      background: #d97706;
+      box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.18);
+    }
+    #status {
+      font-size: 13.5px;
+      color: var(--slate-500);
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 8px;
+    }
+    .legend {
+      display: inline-flex;
+      gap: 16px;
+      align-items: center;
+      justify-content: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--slate-600);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 2px solid transparent;
+    }
+    .swatch.green {
+      background: rgba(22, 163, 74, 0.2);
+      border-color: #16a34a;
+    }
+    .swatch.red {
+      background: rgba(220, 38, 38, 0.2);
+      border-color: #dc2626;
+    }
+
+    /* Drop Zone & Stage */
+    .drop-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 300px;
+      border: 2px dashed var(--green-200);
+      border-radius: 16px;
+      padding: 16px;
+      background: linear-gradient(180deg, #f8fffb 0%, #ffffff 100%);
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+    .drop-zone.dragover {
+      border-style: solid;
+      border-color: var(--green-600);
+      background: var(--green-50);
+    }
     #placeholder {
-      color: #94a3b8;
-      padding: 40px 20px;
-      font-size: 15px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      color: var(--slate-600);
+      padding: 36px 20px;
+      text-align: center;
+      max-width: 360px;
     }
+    .placeholder-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: var(--green-50);
+      border: 1px solid var(--green-200);
+      color: var(--green-600);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #placeholder strong {
+      color: var(--green-900);
+      font-size: 16px;
+    }
+    #placeholder span {
+      font-size: 13.5px;
+      color: var(--slate-500);
+    }
+
     .stage {
       position: relative;
       display: inline-block;
       max-width: min(760px, 100%);
       line-height: 0;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid var(--green-100);
+      box-shadow: 0 10px 26px -10px rgba(6, 78, 59, 0.2);
+      background: var(--white);
+      transition: border-color 0.18s ease;
     }
+    .stage.state-safe { border-color: #16a34a; }
+    .stage.state-danger { border-color: #dc2626; }
+    .stage.state-mixed { border-color: #d97706; }
+
     video, #photoCanvas {
       display: block;
       max-width: 100%;
       height: auto;
-      border-radius: 8px;
     }
     #overlay {
       position: absolute;
@@ -101,71 +434,302 @@
       height: 100%;
       pointer-events: none;
     }
-    .nav {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  margin-bottom: 18px;
-}
-.nav a {
-  color: #cbd5e1;
-  text-decoration: none;
-  padding: 7px 16px;
-  border-radius: 999px;
-  background: #1e293b;
-  border: 1px solid #334155;
-  font-size: 14px;
-  font-weight: 600;
-}
-.nav a:hover {
-  border-color: #64748b;
-  color: #f8fafc;
-}
-.nav a.active {
-  background: #2563eb;
-  border-color: #2563eb;
-  color: #fff;
-}
+
+    /* Collapsible Confidence Guide Card */
+    .guide-card {
+      margin-top: 22px;
+      background: var(--white);
+      border: 1px solid var(--green-100);
+      border-radius: 16px;
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .guide-card summary {
+      cursor: pointer;
+      padding: 15px 20px;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--green-900);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      user-select: none;
+      transition: background 0.16s ease;
+    }
+    .guide-card summary::-webkit-details-marker { display: none; }
+    .guide-card summary:hover {
+      background: var(--green-50);
+    }
+    .summary-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .summary-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--green-50);
+      border: 1px solid var(--green-200);
+      color: var(--green-700);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .chevron {
+      width: 18px;
+      height: 18px;
+      color: var(--green-700);
+      transition: transform 0.2s ease;
+      flex-shrink: 0;
+    }
+    .guide-card[open] .chevron {
+      transform: rotate(180deg);
+    }
+    .guide-body {
+      padding: 4px 20px 20px;
+      color: var(--slate-600);
+      font-size: 14px;
+      line-height: 1.6;
+      border-top: 1px solid var(--green-50);
+    }
+    .guide-body p {
+      margin: 12px 0 14px;
+    }
+    .guide-body code {
+      background: var(--green-50);
+      border: 1px solid var(--green-200);
+      border-radius: 6px;
+      padding: 1px 6px;
+      color: var(--green-800);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      margin-bottom: 14px;
+      border: 1px solid var(--green-100);
+      border-radius: 10px;
+    }
+    .guide-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    .guide-table th, .guide-table td {
+      padding: 10px 14px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--border);
+    }
+    .guide-table tr:last-child td {
+      border-bottom: none;
+    }
+    .guide-table th {
+      background: var(--green-50);
+      color: var(--green-900);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .guide-table tr.active {
+      background: #dcfce7;
+    }
+    .guide-table tr.active td:first-child {
+      box-shadow: inset 4px 0 0 var(--green-600);
+    }
+    .guide-table td:nth-child(2) {
+      font-weight: 700;
+      color: var(--green-800);
+      white-space: nowrap;
+    }
+    .guide-note {
+      margin: 0;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--green-50);
+      border: 1px solid var(--green-200);
+      border-left: 4px solid var(--green-600);
+      color: var(--green-900);
+      font-size: 13.2px;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 26px;
+      color: var(--slate-500);
+      font-size: 13px;
+    }
+    footer a {
+      color: var(--green-700);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 18px 12px 36px; }
+      .workspace { padding: 14px; border-radius: 16px; }
+      .controls { padding: 12px; gap: 10px; }
+      button, .upload-btn { width: 100%; }
+      .slider-group { width: 100%; }
+      #confSlider { width: 100px; }
+    }
   </style>
 </head>
 <body>
-  <nav class="nav">
-  <a href="./index.html" class="active">Detector</a>
-  <a href="./about.html">About</a>
-</nav>
-  <h2>Safety Helmet Detection</h2>
-
-  <div class="controls">
-    <label id="uploadLabel" class="upload-btn disabled" for="imageInput">
-      Upload Image
-    </label>
-    <input id="imageInput" type="file" accept="image/*" disabled />
-
-    <button id="cameraBtn" class="secondary" disabled>Start Camera</button>
-
-    <label>
-      Confidence: <strong id="confVal">0.45</strong>
-      <input id="confSlider" type="range" min="0.15" max="0.90" step="0.05" value="0.45" />
-    </label>
-  </div>
-
-  <div id="verdict">Loading model...</div>
-  <div id="status">Initializing ONNX Runtime Web...</div>
-
-  <div id="dropZone" class="drop-zone">
-    <div id="placeholder">
-      Upload a photo, drag and drop an image here, or start your live camera.
+  <div class="container">
+    <div class="nav-wrap">
+      <nav class="nav" aria-label="Main navigation">
+        <a href="./index.html" class="active">Detector</a>
+        <a href="./about.html">About</a>
+      </nav>
     </div>
-    <div id="stage" class="stage" hidden>
-      <video id="webcam" autoplay playsinline muted hidden></video>
-      <canvas id="photoCanvas" hidden></canvas>
-      <canvas id="overlay"></canvas>
-    </div>
+
+    <header class="hero">
+      <div class="brand-badge">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="m9 12 2 2 4-4"/>
+        </svg>
+        YOLO26n · Client-Side AI
+      </div>
+      <h1>Safety Helmet Detection</h1>
+      <p>Upload a photo or stream your live webcam directly in the browser — green box for helmet, red box for no helmet.</p>
+    </header>
+
+    <main class="workspace">
+      <div class="controls">
+        <label id="uploadLabel" class="upload-btn disabled" for="imageInput">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          Upload Image
+        </label>
+        <input id="imageInput" type="file" accept="image/*" disabled />
+
+        <button id="cameraBtn" class="secondary" type="button" disabled>
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M23 7l-7 5 7 5V7z"/>
+            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+          </svg>
+          <span id="cameraBtnText">Start Camera</span>
+        </button>
+
+        <div class="slider-group">
+          <label for="confSlider">
+            <span>Confidence <strong id="confVal">0.70</strong></span>
+            <input id="confSlider" type="range" min="0.15" max="0.95" step="0.05" value="0.70" aria-describedby="confHint" />
+          </label>
+          <span id="confHint">Balanced — requires 70%+ certainty</span>
+        </div>
+      </div>
+
+      <div class="result-header">
+        <div id="verdict">Loading model...</div>
+        <div id="status">Initializing ONNX Runtime Web...</div>
+        <div class="legend" aria-label="Bounding box color legend">
+          <span class="legend-item"><span class="swatch green"></span>Green box = Helmet</span>
+          <span class="legend-item"><span class="swatch red"></span>Red box = No Helmet</span>
+        </div>
+      </div>
+
+      <div id="dropZone" class="drop-zone">
+        <div id="placeholder">
+          <div class="placeholder-icon">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="3" ry="3"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <polyline points="21 15 16 10 5 21"/>
+            </svg>
+          </div>
+          <strong>Drop an image here to inspect</strong>
+          <span>Supports JPG, PNG, and WebP — or click Upload Image or Start Camera above.</span>
+        </div>
+        <div id="stage" class="stage" hidden>
+          <video id="webcam" autoplay playsinline muted hidden></video>
+          <canvas id="photoCanvas" hidden></canvas>
+          <canvas id="overlay"></canvas>
+        </div>
+      </div>
+    </main>
+
+    <details class="guide-card" open>
+      <summary>
+        <span class="summary-left">
+          <span class="summary-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+          </span>
+          How to use the Confidence slider
+        </span>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </summary>
+      <div class="guide-body">
+        <p>
+          The <strong>Confidence</strong> slider sets the minimum certainty score
+          (<code>0%</code>–<code>100%</code>) a detection must reach before it is drawn as a
+          <strong>green box (Helmet)</strong> or <strong>red box (No Helmet)</strong>. For example, at
+          <code>0.90</code>, a detection scoring <code>91%</code> is shown, while a detection scoring
+          <code>85%</code> is ignored. If a detected person has neither a confirmed helmet nor head box,
+          a red <strong>No Helmet</strong> box is drawn around the person.
+        </p>
+        <div class="table-wrap">
+          <table class="guide-table">
+            <thead>
+              <tr>
+                <th>Slider Setting</th>
+                <th>Level</th>
+                <th>Typical Effect</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr id="range-low">
+                <td><code>0.15 – 0.45</code></td>
+                <td>Low</td>
+                <td>Catches blurry, distant, or angled helmets and exposed heads, though regular hats or caps may trigger false green boxes.</td>
+              </tr>
+              <tr id="range-balanced">
+                <td><code>0.50 – 0.75</code></td>
+                <td>Balanced</td>
+                <td>Usually filters out weaker false guesses while still detecting clear helmets and exposed heads (<code>0.65–0.75</code> is a good starting range).</td>
+              </tr>
+              <tr id="range-strict">
+                <td><code>0.80 – 0.95</code></td>
+                <td>Strict</td>
+                <td>Very strict (for example, <code>0.90</code>): cuts out most uncertain guesses, though it may miss real helmets in dim light, far away, sideways, or partially blocked.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="guide-note">
+          <strong>Tip:</strong> Lower the slider to around <code>0.30</code> and compare the percentage printed on real safety helmets versus regular hats. Pick a setting just above the regular-hat score. Keep in mind that confidence shows how sure the model feels—not guaranteed real-world accuracy.
+        </p>
+      </div>
+    </details>
+
+    <footer>
+      Runs locally via ONNX Runtime Web · <a href="./about.html">Learn about the team &amp; model</a>
+    </footer>
   </div>
 
   <script>
-    // Match your exact metadata.yaml class order
-    const CLASSES = ["head", "helmet", "person"];
+    // From metadata.yaml: 0: head, 1: helmet, 2: person
+    const HEAD_CLASS_ID = 0;
+    const HELMET_CLASS_ID = 1;
+    const PERSON_CLASS_ID = 2;
     const MODEL_PATH = "./models/best.onnx";
     const MODEL_SIZE = 640; // Must match imgsz used during Colab export
 
@@ -178,8 +742,13 @@
     const uploadLabel = document.getElementById("uploadLabel");
     const imageInput = document.getElementById("imageInput");
     const cameraBtn = document.getElementById("cameraBtn");
+    const cameraBtnText = document.getElementById("cameraBtnText");
     const confSlider = document.getElementById("confSlider");
     const confVal = document.getElementById("confVal");
+    const confHint = document.getElementById("confHint");
+    const rangeLowRow = document.getElementById("range-low");
+    const rangeBalancedRow = document.getElementById("range-balanced");
+    const rangeStrictRow = document.getElementById("range-strict");
     const verdictEl = document.getElementById("verdict");
     const statusEl = document.getElementById("status");
     const dropZone = document.getElementById("dropZone");
@@ -191,7 +760,7 @@
     const overlay = document.getElementById("overlay");
     const overlayCtx = overlay.getContext("2d");
 
-    // Offscreen canvas for letterboxing to 640x640
+    // Offscreen canvas for letterboxing frames to 640x640
     const offscreen = document.createElement("canvas");
     offscreen.width = MODEL_SIZE;
     offscreen.height = MODEL_SIZE;
@@ -206,12 +775,36 @@
     let mode = "idle"; // "idle" | "photo" | "camera"
     let activeSessionToken = 0;
     let isInferring = false;
-    let lastPhotoResult = null; // Stores raw output so slider updates redraw instantly
+    let lastPhotoResult = null;
+    let lastPhotoMs = 0;
+
+    function updateConfUI(val) {
+      confVal.textContent = val.toFixed(2);
+      const pct = Math.round(val * 100);
+
+      rangeLowRow.classList.remove("active");
+      rangeBalancedRow.classList.remove("active");
+      rangeStrictRow.classList.remove("active");
+
+      if (val <= 0.45) {
+        confHint.textContent = `Low — requires ${pct}%+ certainty (more false alarms)`;
+        rangeLowRow.classList.add("active");
+      } else if (val <= 0.75) {
+        confHint.textContent = `Balanced — requires ${pct}%+ certainty`;
+        rangeBalancedRow.classList.add("active");
+      } else {
+        confHint.textContent = `Strict — requires ${pct}%+ certainty (may miss faint helmets)`;
+        rangeStrictRow.classList.add("active");
+      }
+    }
+
+    updateConfUI(parseFloat(confSlider.value));
 
     confSlider.addEventListener("input", () => {
-      confVal.textContent = Number(confSlider.value).toFixed(2);
+      updateConfUI(parseFloat(confSlider.value));
       if (mode === "photo" && lastPhotoResult) {
-        renderDetections(lastPhotoResult);
+        const { helmets, noHelmets } = renderDetections(lastPhotoResult);
+        statusEl.textContent = `${backendUsed} | ${lastPhotoMs} ms | Helmet: ${helmets} | No Helmet: ${noHelmets}`;
       }
     });
 
@@ -219,7 +812,7 @@
       const file = imageInput.files?.[0];
       if (file) {
         handleImageFile(file);
-        imageInput.value = ""; // Allow re-uploading the same file
+        imageInput.value = "";
       }
     });
 
@@ -231,7 +824,6 @@
       }
     });
 
-    // Drag-and-drop image support
     ["dragenter", "dragover"].forEach((evt) => {
       dropZone.addEventListener(evt, (e) => {
         e.preventDefault();
@@ -324,74 +916,130 @@
     function setVerdict(text, tone = "") {
       verdictEl.textContent = text;
       verdictEl.className = tone;
+      stage.classList.remove("state-safe", "state-danger", "state-mixed");
+      if (tone === "safe" || tone === "danger" || tone === "mixed") {
+        stage.classList.add(`state-${tone}`);
+      }
+    }
+
+    function overlapsPerson(inner, person) {
+      const ph = person.y2 - person.y1;
+      const pTop = Math.max(0, person.y1 - ph * 0.15);
+      const ix1 = Math.max(inner.x1, person.x1);
+      const iy1 = Math.max(inner.y1, pTop);
+      const ix2 = Math.min(inner.x2, person.x2);
+      const iy2 = Math.min(inner.y2, person.y2);
+      if (ix2 <= ix1 || iy2 <= iy1) return false;
+
+      const interArea = (ix2 - ix1) * (iy2 - iy1);
+      const innerArea = (inner.x2 - inner.x1) * (inner.y2 - inner.y1);
+      return innerArea > 0 && interArea / innerArea >= 0.3;
+    }
+
+    function drawBox(box, text, strokeColor, pillColor, lineWidth, fontSize, sw) {
+      overlayCtx.strokeStyle = strokeColor;
+      overlayCtx.lineWidth = lineWidth;
+      overlayCtx.strokeRect(box.x1, box.y1, box.x2 - box.x1, box.y2 - box.y1);
+
+      overlayCtx.font = `bold ${fontSize}px system-ui, sans-serif`;
+      overlayCtx.textBaseline = "middle";
+      const padX = Math.round(fontSize * 0.45);
+      const padY = Math.round(fontSize * 0.28);
+      const boxHeight = fontSize + padY * 2;
+      const boxWidth = overlayCtx.measureText(text).width + padX * 2;
+
+      const labelX = Math.max(0, Math.min(box.x1, sw - boxWidth));
+      const labelY = box.y1 >= boxHeight ? box.y1 - boxHeight : box.y1;
+
+      overlayCtx.fillStyle = pillColor;
+      overlayCtx.fillRect(labelX, labelY, boxWidth, boxHeight);
+      overlayCtx.fillStyle = "#ffffff";
+      overlayCtx.fillText(text, labelX + padX, labelY + boxHeight / 2);
     }
 
     function renderDetections({ rawData, scale, padX, padY, sw, sh }) {
       const confThreshold = parseFloat(confSlider.value);
       overlayCtx.clearRect(0, 0, overlay.width, overlay.height);
 
-      // Scale box stroke and text size so high-res uploaded photos stay readable
-      const lineWidth = Math.max(2, Math.round(sw / 220));
+      const lineWidth = Math.max(3, Math.round(sw / 210));
       const fontSize = Math.max(14, Math.round(sw / 38));
-      overlayCtx.font = `bold ${fontSize}px system-ui, sans-serif`;
 
-      let helmets = 0;
-      let noHelmets = 0;
-      let persons = 0;
+      const helmetBoxes = [];
+      const headBoxes = [];
+      const personBoxes = [];
 
       for (let i = 0; i < rawData.length; i += 6) {
         const score = rawData[i + 4];
         if (score < confThreshold) continue;
 
         const clsId = Math.round(rawData[i + 5]);
-        const rawLabel = CLASSES[clsId] ?? `class_${clsId}`;
-        const label = rawLabel.toLowerCase();
-
         const x1 = Math.max(0, (rawData[i] - padX) / scale);
         const y1 = Math.max(0, (rawData[i + 1] - padY) / scale);
         const x2 = Math.min(sw, (rawData[i + 2] - padX) / scale);
         const y2 = Math.min(sh, (rawData[i + 3] - padY) / scale);
+        if (x2 <= x1 || y2 <= y1) continue;
 
-        let color = "#f59e0b"; // Amber = person / other
-        if (/(^|[\s_-])(no|without)([\s_-]|$)/.test(label) || label.includes("head")) {
-          color = "#ef4444"; // Red = exposed head
-          noHelmets++;
-        } else if (label.includes("helmet") || label.includes("hardhat")) {
-          color = "#22c55e"; // Green = helmet
-          helmets++;
-        } else if (label.includes("person")) {
-          persons++;
+        const box = { x1, y1, x2, y2, score };
+        if (clsId === HELMET_CLASS_ID) {
+          helmetBoxes.push(box);
+        } else if (clsId === HEAD_CLASS_ID) {
+          headBoxes.push(box);
+        } else if (clsId === PERSON_CLASS_ID) {
+          personBoxes.push(box);
         }
+      }
 
-        overlayCtx.strokeStyle = color;
-        overlayCtx.lineWidth = lineWidth;
-        overlayCtx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+      // Draw RED boxes for exposed heads (no helmet)
+      let noHelmets = 0;
+      for (const box of headBoxes) {
+        noHelmets++;
+        drawBox(
+          box,
+          `No Helmet ${(box.score * 100).toFixed(0)}%`,
+          "#dc2626",
+          "#b91c1c",
+          lineWidth,
+          fontSize,
+          sw
+        );
+      }
 
-        const text = `${rawLabel} ${(score * 100).toFixed(0)}%`;
-        const textWidth = overlayCtx.measureText(text).width;
-        const pad = Math.round(fontSize * 0.35);
-        const boxHeight = fontSize + pad * 2;
-        const textBoxY = y1 >= boxHeight ? y1 - boxHeight : y1;
+      // Draw RED fallback boxes on persons who have neither a helmet nor a head box
+      const headOrHelmetBoxes = [...helmetBoxes, ...headBoxes];
+      for (const person of personBoxes) {
+        const covered = headOrHelmetBoxes.some((b) => overlapsPerson(b, person));
+        if (!covered) {
+          noHelmets++;
+          drawBox(person, "No Helmet", "#dc2626", "#b91c1c", lineWidth, fontSize, sw);
+        }
+      }
 
-        overlayCtx.fillStyle = color;
-        overlayCtx.fillRect(x1, textBoxY, textWidth + pad * 2, boxHeight);
-        overlayCtx.fillStyle = "#0f172a";
-        overlayCtx.fillText(text, x1 + pad, textBoxY + fontSize);
+      // Draw GREEN boxes for helmets on top so labels stay clear
+      let helmets = 0;
+      for (const box of helmetBoxes) {
+        helmets++;
+        drawBox(
+          box,
+          `Helmet ${(box.score * 100).toFixed(0)}%`,
+          "#16a34a",
+          "#15803d",
+          lineWidth,
+          fontSize,
+          sw
+        );
       }
 
       if (helmets > 0 && noHelmets === 0) {
         setVerdict(`Helmet Detected (${helmets})`, "safe");
       } else if (noHelmets > 0 && helmets === 0) {
-        setVerdict(`No Helmet Detected (${noHelmets} exposed)`, "danger");
+        setVerdict(`No Helmet Detected (${noHelmets})`, "danger");
       } else if (helmets > 0 && noHelmets > 0) {
-        setVerdict(`Partial: ${helmets} helmet, ${noHelmets} no helmet`, "mixed");
-      } else if (persons > 0) {
-        setVerdict("Person detected — no clear helmet or head box", "");
+        setVerdict(`Mixed: ${helmets} Helmet, ${noHelmets} No Helmet`, "mixed");
       } else {
-        setVerdict("No helmet or head detected", "");
+        setVerdict("No Helmet Detected", "danger");
       }
 
-      return { helmets, noHelmets, persons };
+      return { helmets, noHelmets };
     }
 
     async function waitUntilIdle() {
@@ -405,6 +1053,7 @@
       stopCamera();
       const myToken = ++activeSessionToken;
       mode = "photo";
+      lastPhotoResult = null;
 
       const url = URL.createObjectURL(file);
       const img = new Image();
@@ -444,10 +1093,9 @@
           if (myToken !== activeSessionToken) return;
 
           lastPhotoResult = result;
-          const { helmets, noHelmets, persons } = renderDetections(result);
-          const ms = Math.round(performance.now() - t0);
-          statusEl.textContent =
-            `${backendUsed} | ${ms} ms | Helmet: ${helmets} | Head (No Helmet): ${noHelmets} | Person: ${persons}`;
+          lastPhotoMs = Math.round(performance.now() - t0);
+          const { helmets, noHelmets } = renderDetections(result);
+          statusEl.textContent = `${backendUsed} | ${lastPhotoMs} ms | Helmet: ${helmets} | No Helmet: ${noHelmets}`;
         } catch (err) {
           showError(err);
         }
@@ -488,7 +1136,8 @@
       overlay.height = video.videoHeight;
 
       mode = "camera";
-      cameraBtn.textContent = "Stop Camera";
+      cameraBtnText.textContent = "Stop Camera";
+      cameraBtn.classList.add("is-live");
       detectLoop(myToken).catch(showError);
     }
 
@@ -504,7 +1153,8 @@
         setVerdict("Camera stopped", "");
         statusEl.textContent = "Upload an image or start the camera again.";
       }
-      cameraBtn.textContent = "Start Camera";
+      cameraBtnText.textContent = "Start Camera";
+      cameraBtn.classList.remove("is-live");
     }
 
     async function detectLoop(myToken) {
@@ -525,10 +1175,9 @@
 
       if (mode !== "camera" || myToken !== activeSessionToken) return;
 
-      const { helmets, noHelmets, persons } = renderDetections(result);
+      const { helmets, noHelmets } = renderDetections(result);
       const fps = (1000 / Math.max(performance.now() - t0, 1)).toFixed(1);
-      statusEl.textContent =
-        `${backendUsed} | ${fps} FPS | Helmet: ${helmets} | Head (No Helmet): ${noHelmets} | Person: ${persons}`;
+      statusEl.textContent = `${backendUsed} | ${fps} FPS | Helmet: ${helmets} | No Helmet: ${noHelmets}`;
 
       requestAnimationFrame(() => detectLoop(myToken).catch(showError));
     }
@@ -544,7 +1193,7 @@
       uploadLabel.classList.remove("disabled");
       imageInput.disabled = false;
       cameraBtn.disabled = false;
-      setVerdict(`Model ready (${backendUsed})`, "");
+      setVerdict(`Model ready (${backendUsed})`, "safe");
       statusEl.textContent = "Upload a photo, drag and drop an image, or click Start Camera.";
     })().catch(showError);
   </script>
