@@ -852,8 +852,18 @@
       }
     });
 
+    async function hasWebGPUAdapter() {
+      if (!navigator.gpu) return false;
+      try {
+        const adapter = await navigator.gpu.requestAdapter();
+        return adapter !== null;
+      } catch {
+        return false;
+      }
+    }
+
     async function loadSession() {
-      if (navigator.gpu) {
+      if (await hasWebGPUAdapter()) {
         try {
           session = await ort.InferenceSession.create(MODEL_PATH, {
             executionProviders: ["webgpu"],
@@ -861,9 +871,10 @@
           backendUsed = "WebGPU";
           return;
         } catch (err) {
-          console.warn("WebGPU unavailable, falling back to WASM:", err);
+          console.info("WebGPU session init failed, using WASM:", err?.message || err);
         }
       }
+
       session = await ort.InferenceSession.create(MODEL_PATH, {
         executionProviders: ["wasm"],
       });
@@ -1192,9 +1203,14 @@
 
     async function detectLoop(myToken) {
       if (mode !== "camera" || myToken !== activeSessionToken) return;
-      if (video.readyState < 2) {
+      if (video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) {
         requestAnimationFrame(() => detectLoop(myToken).catch(showError));
         return;
+      }
+
+      if (overlay.width !== video.videoWidth || overlay.height !== video.videoHeight) {
+        overlay.width = video.videoWidth;
+        overlay.height = video.videoHeight;
       }
 
       const t0 = performance.now();
